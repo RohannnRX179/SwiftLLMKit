@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# SwiftPM / Xcode
+.build/
+.swiftpm/
+/Packages
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+Package.resolved.orig
+
+# Secrets: never commit keys or local config
+*.xcconfig
+!*.example.xcconfig
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+Secrets.swift
