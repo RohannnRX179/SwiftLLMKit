@@ -23,3 +23,5 @@ All notable changes to this project are documented here. The format follows
   and decoded events. Secret headers are redacted. `QuickChat --trace` prints them in colour.
 - `APIKey.firstAvailable([...])`: try several key sources in order (e.g. environment
   variable, then Keychain). `Examples/QuickChat/run.sh` runs the demo without a Keychain prompt.
+- `Examples/ChatDemo`: SwiftUI iPhone app (streaming, tool calls, Stop, "Thinking…" state,
+  friendly errors, Keychain key storage, offline mock mode) using the local package.

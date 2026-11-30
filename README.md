@@ -52,7 +52,9 @@ dependencies: [
    ```
    When the model calls a tool, the client runs your handler, sends the result back and keeps streaming.
 
-Or try it in the terminal: `cd Examples/QuickChat && ./run.sh` (add `--trace` to see the wire).
+Or try it:
+- **iPhone app:** open `Examples/ChatDemo/ChatDemo.xcodeproj` and press ⌘R (or run `Examples/ChatDemo/run-sim.sh`)
+- **Terminal:** `cd Examples/QuickChat && ./run.sh` (add `--trace` to see the wire)
 
 ### Avoiding the Keychain pop-up on macOS
 

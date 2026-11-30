@@ -96,3 +96,29 @@ posts and interview stories.
   isn't touched when the environment variable is set.
 - **Not an issue on iOS:** each app has its own Keychain access group and reads its own items
   silently. The prompt only happens with macOS file-based Keychain items and unsigned tools.
+
+## 2026-11-30: ChatDemo (SwiftUI) and what it caught
+
+- **Project file written by hand** (no XcodeGen): `objectVersion = 77` with a
+  `PBXFileSystemSynchronizedRootGroup`, so new Swift files are picked up without editing the
+  project, plus `XCLocalSwiftPackageReference "../.."` for the package. Built clean first try.
+- **Bug found: a silent empty answer.** "Write a 400 word story" showed nothing. The logs showed
+  HTTP 200 and 305 KB streamed: the reasoning model spent all 1,024 tokens (the client default)
+  thinking and stopped with `maxTokens` before writing a word. Fixes: the app shows a notice for
+  `maxTokens` and for answers with no text, and ChatDemo uses `maxTokens: 4096`. The same story
+  then took 2,957 output tokens. **Open question for the package:** should the default be higher,
+  or should `LLMClient` warn when a `maxTokens` stop comes with no text?
+- **"Thinking…" state:** reasoning takes 1–2 s with no text. The view model exposes
+  `isThinking` (streaming, but no assistant text yet).
+- **Cancellation verified in the network logs:** tapping Stop during a request → CFNetwork
+  `-999 cancelled` after 21 ms with 0 response bytes. The request is really closed.
+- **Multi-turn:** the second request's body was 3 KB because it carries the whole first story. The
+  model has no memory; every request re-sends the history. Long chats get expensive.
+- **SwiftUI gotcha:** after Clear, the `ScrollView` kept the old content offset, so new messages
+  were drawn off-screen. Fixed by giving the scroll view an `.id(conversationID)` that changes on
+  Clear.
+- **Key in the simulator without typing it:** `SIMCTL_CHILD_GROQ_API_KEY=… xcrun simctl launch`
+  passes environment variables to the app. Debug builds read `GROQ_API_KEY` first
+  (`APIKey.firstAvailable`); release builds only read the Keychain.
+- **Xcode custom build location** on this machine (`Build/Products` next to the project) put
+  build output inside `Examples/`, so `.gitignore` now has `Examples/**/Build/`.

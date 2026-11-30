@@ -21,3 +21,6 @@ Package.resolved.orig
 *.p12
 *.mobileprovision
 Secrets.swift
+
+# Xcode custom build location (Build/Products next to the project)
+Examples/**/Build/
