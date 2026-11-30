@@ -8,7 +8,7 @@
 A Swift package that lets iOS and macOS apps talk to LLMs **safely**: streaming
 responses, tool calling, retries, and security by default.
 
-> 🚧 Work in progress. The API below is the target for `v0.1.0`.
+> 🚧 Work in progress toward `v0.1.0`. Streaming, tool calling and Keychain keys work today.
 
 ## Features (planned for v0.1.0)
 
@@ -27,24 +27,93 @@ dependencies: [
 ]
 ```
 
-## Usage (target API)
+## Quick start (free, with Groq)
+
+1. Get a free API key at [console.groq.com](https://console.groq.com) (no card needed).
+2. Save it to your Mac's Keychain. It prompts for the key, so it never lands in your shell history:
+   ```bash
+   security add-generic-password -U -s SwiftLLMKit -a groq -w
+   ```
+3. Stream an answer:
+   ```swift
+   import SwiftLLMKit
+
+   let client = LLMClient(provider: .groq(key: .keychain("groq")), model: "openai/gpt-oss-20b")
+
+   for try await event in client.stream(messages: [.user("What's the weather in Pune?")],
+                                        tools: [weatherTool]) {
+       switch event {
+       case .text(let delta):        print(delta, terminator: "")
+       case .toolCall(let call):     print("→ \(call.name) \(call.arguments)")
+       case .toolResult(let result): print("← \(result.content)")
+       case .done(let usage, let stop): print("\n\(usage.outputTokens) tokens, \(stop)")
+       }
+   }
+   ```
+   When the model calls a tool, the client runs your handler, sends the result back and keeps streaming.
+
+Or try it in the terminal: `cd Examples/QuickChat && swift run`.
+
+### Providers
+
+| Provider | Code | Key |
+|---|---|---|
+| Groq (free tier) | `.groq()` | Keychain account `groq` |
+| OpenAI | `.openAI()` | Keychain account `openai` |
+| Google Gemini (free tier) | `.gemini()` | Keychain account `gemini` |
+| Ollama (local) | `.ollama()` | none |
+| Any OpenAI-compatible server | `.openAICompatible(endpoint, key:)` | any `APIKey` |
+| Tests and previews | `.mock(reply: "...")` | none |
+
+### Defining a tool
 
 ```swift
-let client = LLMClient(
-    provider: .anthropic(key: .keychain("anthropic")),
-    model: "claude-opus-5-5",
-    redactor: .default
-)
+struct WeatherInput: Decodable, Sendable { let city: String }
 
-for try await event in client.stream(messages: [.user("What did I spend on food?")],
-                                     tools: [spendingTool]) {
-    switch event {
-    case .text(let delta):    print(delta, terminator: "")
-    case .toolCall(let call): let result = try await run(call)
-    case .done(let usage, let stop): print("\n\(usage.outputTokens) tokens, stop: \(stop)")
-    }
+let weatherTool = Tool(
+    name: "get_weather",
+    description: "Current weather for a city.",
+    inputSchema: ["type": "object",
+                  "properties": ["city": ["type": "string"]],
+                  "required": ["city"]]
+) { (input: WeatherInput) in
+    "31°C and sunny in \(input.city)"
 }
 ```
+
+## How a request flows
+
+```mermaid
+sequenceDiagram
+    participant App as Your app
+    participant Client as LLMClient
+    participant Provider as OpenAICompatibleProvider
+    participant KC as Keychain
+    participant Server as LLM server (e.g. Groq)
+
+    App->>Client: stream(messages, tools)
+    Client->>Provider: LLMRequest
+    Provider->>KC: read API key
+    Provider->>Server: POST /chat/completions (JSON, stream: true)
+    loop server-sent events
+        Server-->>Provider: data: {"choices":[{"delta":...}]}
+        Note over Provider: SSEParser → OpenAIStreamDecoder
+        Provider-->>Client: .text / .toolCall
+        Client-->>App: .text("Hi")
+    end
+    Server-->>Provider: data: [DONE]
+    Provider-->>Client: .done(usage, stopReason)
+    alt stopReason == toolUse
+        Client->>Client: run your Tool handler
+        Client->>Provider: new LLMRequest + tool result
+    else finished
+        Client-->>App: .done(usage, stopReason)
+    end
+```
+
+To watch every step live (request JSON, response headers, raw stream events, decoded events), run
+`swift run QuickChat --trace` in `Examples/QuickChat`, or pass a `trace:` closure to any provider.
+Secret headers are always redacted.
 
 ## Architecture
 
@@ -60,16 +129,19 @@ Sources/SwiftLLMKit/
 
 - Never ship an API key inside an app binary: anything in the binary can be
   extracted. Use `ProxyProvider` in production.
-- During development, keys live in the Keychain, not in source or `xcconfig`.
+- During development, keys live in the Keychain, not in source or `xcconfig`. `APIKey` has no
+  string-literal case, so a key can't be hard-coded by accident.
+- Errors never include the key, and the key is only sent in the `Authorization` header.
 
 ## Roadmap
 
-- [ ] SSE parser + tests
-- [ ] Streaming text
-- [ ] Tool calling loop
-- [ ] Retries + typed errors
-- [ ] OpenAI + Mock providers
-- [ ] Keychain store
+- [x] SSE parser + tests
+- [x] Streaming text
+- [x] Tool calling loop
+- [ ] Retries (typed errors done)
+- [x] OpenAI-compatible + Mock providers
+- [x] Keychain store
+- [ ] Anthropic provider
 - [ ] PII redactor (reversible)
 - [ ] Proxy provider
 - [ ] Demo app + GIF

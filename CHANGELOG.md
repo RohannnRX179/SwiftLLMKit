@@ -8,3 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Package skeleton, CI workflow, and repo template files.
+- Public API: `LLMClient` (streaming + automatic tool loop), `Message`, `Tool`,
+  `ToolCall`, `ToolResult`, `StreamEvent`, `Usage`, `StopReason`, `Completion`,
+  `JSONValue`, typed `LLMError`.
+- `LLMProvider` protocol and `MockProvider`.
+- `APIKey` sources (Keychain, environment, custom store), `KeychainKeyStore`,
+  `InMemoryKeyStore`.
+- `OpenAICompatibleProvider` for OpenAI, Groq, Gemini, Ollama and other compatible
+  servers: SSE streaming, tool-call argument assembly, typed HTTP errors.
+- `SSEParser` (byte-level, WHATWG event-stream format).
+- Recorded Groq stream fixtures, `URLProtocol` HTTP mocks, opt-in live tests.
+- `Examples/QuickChat`: a terminal chat with streaming and one tool.
+- `ProviderTraceEvent` / `trace:` hook: see the request, response headers, raw SSE events
+  and decoded events. Secret headers are redacted. `QuickChat --trace` prints them in colour.
