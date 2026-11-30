@@ -79,3 +79,20 @@ posts and interview stories.
   answer at `.done`. Printing deltas from the main loop too would interleave with the trace.
 - **What a tool loop costs:** "weather in Pune" = 2 requests, 295 input + 85 output tokens. The
   second request re-sends the whole conversation plus the tool result. Models are stateless.
+
+## 2026-11-30: The Keychain pop-up
+
+- **Symptom:** every QuickChat run showed "QuickChat wants to use your confidential information
+  stored in SwiftLLMKit in your keychain", even after clicking Always Allow.
+- **Cause:** macOS Keychain items carry an access list of trusted apps. The item was created by
+  `/usr/bin/security`, so only `security` is trusted. "Always Allow" adds the *current code
+  signature* of QuickChat, but `swift build` ad-hoc-signs a new binary each time, so macOS sees a
+  new app after every rebuild.
+- **Rejected fixes:** `security add-generic-password -A` (any app can read the key, which defeats
+  the point); `-T <path>` (the signature still changes per build); a `.env` file (a plaintext key
+  on disk, one `git add -A` away from being committed).
+- **Fix:** `security find-generic-password -w` (trusted, no prompt) → `GROQ_API_KEY` for that one
+  process (`run.sh`), plus `APIKey.firstAvailable([.environment, .keychain])` so the Keychain
+  isn't touched when the environment variable is set.
+- **Not an issue on iOS:** each app has its own Keychain access group and reads its own items
+  silently. The prompt only happens with macOS file-based Keychain items and unsigned tools.

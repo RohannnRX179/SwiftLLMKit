@@ -21,3 +21,5 @@ All notable changes to this project are documented here. The format follows
 - `Examples/QuickChat`: a terminal chat with streaming and one tool.
 - `ProviderTraceEvent` / `trace:` hook: see the request, response headers, raw SSE events
   and decoded events. Secret headers are redacted. `QuickChat --trace` prints them in colour.
+- `APIKey.firstAvailable([...])`: try several key sources in order (e.g. environment
+  variable, then Keychain). `Examples/QuickChat/run.sh` runs the demo without a Keychain prompt.

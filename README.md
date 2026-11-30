@@ -52,7 +52,24 @@ dependencies: [
    ```
    When the model calls a tool, the client runs your handler, sends the result back and keeps streaming.
 
-Or try it in the terminal: `cd Examples/QuickChat && swift run`.
+Or try it in the terminal: `cd Examples/QuickChat && ./run.sh` (add `--trace` to see the wire).
+
+### Avoiding the Keychain pop-up on macOS
+
+A key saved with the `security` tool can only be read by `security` without asking. Command-line
+tools you build get a new code signature on every build, so macOS asks again each time. During
+development, let `security` read the key and pass it in an environment variable:
+
+```bash
+GROQ_API_KEY="$(security find-generic-password -s SwiftLLMKit -a groq -w)" swift run YourTool
+```
+
+```swift
+.groq(key: .firstAvailable([.environment("GROQ_API_KEY"), .keychain("groq")]))
+```
+
+The key stays in the Keychain at rest, never appears on screen, and is only in that one process's
+environment. iOS apps don't have this problem: an app reads its own Keychain items without prompting.
 
 ### Providers
 

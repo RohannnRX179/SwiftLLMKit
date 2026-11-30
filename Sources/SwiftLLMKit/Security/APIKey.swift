@@ -8,22 +8,36 @@ import Foundation
 /// ```swift
 /// .keychain("groq")             // saved earlier with KeychainKeyStore().save(_:account:)
 /// .environment("GROQ_API_KEY")  // macOS tools, tests and CI
+/// .firstAvailable([.environment("GROQ_API_KEY"), .keychain("groq")])  // env first, then Keychain
 /// ```
 ///
 /// Production apps shouldn't hold a key at all: use a proxy provider so your server holds it.
-public enum APIKey: Sendable {
+public indirect enum APIKey: Sendable {
     /// Read from the Keychain under `account`.
     case keychain(String, service: String = KeychainKeyStore.defaultService)
     /// Read from an environment variable (for macOS command-line tools, tests and CI).
     case environment(String)
     /// Read from any `KeyStore`, such as an `InMemoryKeyStore` in tests.
     case store(any KeyStore, account: String)
+    /// Try each source in order and use the first key found. Later sources aren't touched once
+    /// one succeeds, so putting `.environment` first avoids Keychain prompts during development.
+    case firstAvailable([APIKey])
 
     /// Looks up the key. Throws `LLMError.missingAPIKey` if it isn't there.
     public func resolve() throws -> String {
         let key: String?
         let location: String
         switch self {
+        case .firstAvailable(let sources):
+            var tried: [String] = []
+            for source in sources {
+                do {
+                    return try source.resolve()
+                } catch LLMError.missingAPIKey(let message) {
+                    tried.append(message)
+                }
+            }
+            throw LLMError.missingAPIKey(tried.isEmpty ? "No key sources given" : tried.joined(separator: "; "))
         case .keychain(let account, let service):
             key = try KeychainKeyStore(service: service).load(account: account)
             location = "Keychain (service '\(service)', account '\(account)')"

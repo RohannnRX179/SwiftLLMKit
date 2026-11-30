@@ -1,8 +1,12 @@
 // A terminal chat that streams answers from Groq and can call one tool.
 //
 // Setup (once):  security add-generic-password -U -s SwiftLLMKit -a groq -w
-// Run:           cd Examples/QuickChat && swift run
-// See the wire:  swift run QuickChat --trace
+// Run:           cd Examples/QuickChat && ./run.sh            (no Keychain pop-up)
+// See the wire:  ./run.sh --trace
+//
+// run.sh reads the key with the `security` tool (which created it, so macOS doesn't ask) and
+// hands it to this process in GROQ_API_KEY. Without it, the app falls back to reading the
+// Keychain itself, which makes macOS ask for permission after every rebuild.
 
 import Foundation
 import SwiftLLMKit
@@ -26,7 +30,9 @@ let weather = Tool(
 }
 
 let client = LLMClient(
-    provider: .groq(key: .keychain("groq"), trace: traceMode ? tracer.handle : nil),
+    provider: .groq(
+        key: .firstAvailable([.environment("GROQ_API_KEY"), .keychain("groq")]),
+        trace: traceMode ? tracer.handle : nil),
     model: "openai/gpt-oss-20b"
 )
 var history: [Message] = []

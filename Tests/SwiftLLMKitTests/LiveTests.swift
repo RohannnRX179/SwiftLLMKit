@@ -2,13 +2,16 @@ import Foundation
 import Testing
 @testable import SwiftLLMKit
 
-/// Real calls to Groq using the key in your Keychain (`security add-generic-password -s SwiftLLMKit -a groq -w`).
-/// Off by default so CI and normal runs never touch the network. Run with:
+/// Real calls to Groq. Off by default so CI and normal runs never touch the network.
+/// Uses GROQ_API_KEY if set, otherwise the Keychain. To avoid the Keychain pop-up, run:
 ///
-///     SWIFTLLMKIT_LIVE_TESTS=1 swift test --filter Live
+///     SWIFTLLMKIT_LIVE_TESTS=1 GROQ_API_KEY="$(security find-generic-password -s SwiftLLMKit -a groq -w)" \
+///         swift test --filter LiveTests
 @Suite("Live (Groq)", .enabled(if: ProcessInfo.processInfo.environment["SWIFTLLMKIT_LIVE_TESTS"] == "1"))
 struct LiveTests {
-    let client = LLMClient(provider: .groq(), model: "openai/gpt-oss-20b")
+    let client = LLMClient(
+        provider: .groq(key: .firstAvailable([.environment("GROQ_API_KEY"), .keychain("groq")])),
+        model: "openai/gpt-oss-20b")
 
     @Test func streamsARealAnswer() async throws {
         let completion = try await client.complete(messages: [.user("Reply with just the word: pong")])
