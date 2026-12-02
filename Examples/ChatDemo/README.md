@@ -12,7 +12,11 @@ It uses the package from this repo (`../..`), so changes to SwiftLLMKit show up 
 - open **Settings → paste your Groq key → Save to Keychain** (once per simulator), or
 - switch the provider to **Mock (offline)** to try it without a key.
 
-**From the terminal** (passes the key from your Mac's Keychain, no pasting):
+**On your iPhone:** turn on Developer Mode, put your team in `Local.xcconfig`
+(copy `Local.example.xcconfig`), then ⌘R. Full steps, the line-by-line request flow and
+breakpoint recipes are in [DEBUGGING.md](DEBUGGING.md).
+
+**From the terminal** (simulator; passes the key from your Mac's Keychain, no pasting):
 ```bash
 ./run-sim.sh                    # default: iPhone 18 Pro
 ./run-sim.sh "iPhone 17 Pro"
@@ -37,6 +41,7 @@ It uses the package from this repo (`../..`), so changes to SwiftLLMKit show up 
 | `SettingsView.swift` | Provider, model, and saving or deleting the key in the Keychain |
 | `AppSettings.swift` | Builds the `LLMClient`; where the key comes from |
 | `DemoTools.swift` | The fake `get_weather` tool and the offline mock provider |
+| `ConsoleTrace.swift` | Debug builds: prints each request, raw stream and decoded event to the Xcode console |
 
 ## Security notes
 

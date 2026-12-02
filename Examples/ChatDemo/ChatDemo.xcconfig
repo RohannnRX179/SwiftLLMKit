@@ -1,0 +1,16 @@
+// Build settings for ChatDemo, shared by everyone.
+//
+// To run on your own iPhone, create Local.xcconfig next to this file (it's gitignored) with:
+//
+//     DEVELOPMENT_TEAM = ABCDE12345         // your team ID (Xcode → Settings → Accounts)
+//     BUNDLE_ID_PREFIX = com.yourname       // must be unique to your team
+//
+// Simulator builds don't need either.
+
+BUNDLE_ID_PREFIX = dev.swiftllmkit
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).ChatDemo
+CODE_SIGN_STYLE = Automatic

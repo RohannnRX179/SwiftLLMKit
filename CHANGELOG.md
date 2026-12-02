@@ -25,3 +25,5 @@ All notable changes to this project are documented here. The format follows
   variable, then Keychain). `Examples/QuickChat/run.sh` runs the demo without a Keychain prompt.
 - `Examples/ChatDemo`: SwiftUI iPhone app (streaming, tool calls, Stop, "Thinking…" state,
   friendly errors, Keychain key storage, offline mock mode) using the local package.
+- ChatDemo: debug-only console trace of requests and responses, device signing through a
+  gitignored `Local.xcconfig`, and `DEBUGGING.md` (line-by-line request flow, breakpoints).

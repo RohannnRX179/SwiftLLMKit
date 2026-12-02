@@ -20,6 +20,18 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
 
+                #if DEBUG
+                if settings.provider == .groq {
+                    Section {
+                        Toggle("Print traffic to Xcode console", isOn: $settings.logTraffic)
+                    } header: {
+                        Text("Debugging")
+                    } footer: {
+                        Text("Shows each request's JSON, the raw stream and the decoded events. Debug builds only; the API key is redacted.")
+                    }
+                }
+                #endif
+
                 if settings.provider == .groq {
                     Section {
                         TextField("Model", text: $settings.model)

@@ -122,3 +122,20 @@ posts and interview stories.
   (`APIKey.firstAvailable`); release builds only read the Keychain.
 - **Xcode custom build location** on this machine (`Build/Products` next to the project) put
   build output inside `Examples/`, so `.gitignore` now has `Examples/**/Build/`.
+
+## 2026-11-30: Debugging on a device
+
+- **Signing without committing a team ID:** `ChatDemo.xcconfig` (committed) sets the defaults and
+  does `#include? "Local.xcconfig"`. The `?` makes the include optional, so a fresh clone still
+  builds for the simulator. `Local.xcconfig` holds `DEVELOPMENT_TEAM` and `BUNDLE_ID_PREFIX` and
+  is gitignored by the existing `*.xcconfig` rule.
+- **Gotcha:** target-level build settings beat the xcconfig, so `PRODUCT_BUNDLE_IDENTIFIER` and
+  `CODE_SIGN_STYLE` had to be removed from the target for the xcconfig to take effect.
+- **Console trace in the app:** the same `trace:` hook as QuickChat, printed with `print` (shows in
+  Xcode's console; no ANSI colours, since Xcode doesn't render them). Debug builds only, with a
+  toggle in Settings.
+- **Device checks before the first run:** `xcrun devicectl list devices` showed the phone as
+  "connected (no DDI)", and `xcodebuild` reported "Developer Mode disabled". Developer Mode is a
+  setting on the phone itself; nothing on the Mac can turn it on.
+- **Don't sign side projects with an employer's team:** automatic signing registers the bundle ID
+  and device in that team's account.

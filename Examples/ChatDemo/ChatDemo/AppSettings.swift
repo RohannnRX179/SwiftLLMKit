@@ -33,6 +33,10 @@ final class AppSettings {
     var model: String {
         didSet { UserDefaults.standard.set(model, forKey: "model") }
     }
+    /// Debug builds: print every request and response to the Xcode console.
+    var logTraffic: Bool {
+        didSet { UserDefaults.standard.set(logTraffic, forKey: "logTraffic") }
+    }
     private(set) var hasKey = false
 
     private let keyStore = KeychainKeyStore()
@@ -40,6 +44,7 @@ final class AppSettings {
     init() {
         provider = ProviderChoice(rawValue: UserDefaults.standard.string(forKey: "provider") ?? "") ?? .groq
         model = UserDefaults.standard.string(forKey: "model") ?? Self.defaultModel
+        logTraffic = UserDefaults.standard.object(forKey: "logTraffic") as? Bool ?? true
         refreshKeyStatus()
     }
 
@@ -78,13 +83,25 @@ final class AppSettings {
         hasKey = ((try? keyStore.load(account: Self.keychainAccount)) ?? nil) != nil
     }
 
+    private var tracer: ProviderTracer? {
+        #if DEBUG
+        logTraffic ? consoleTrace.tracer : nil
+        #else
+        nil
+        #endif
+    }
+
+    #if DEBUG
+    private let consoleTrace = ConsoleTrace()
+    #endif
+
     /// Builds a client for the current settings.
     func makeClient(for prompt: String) -> LLMClient {
         switch provider {
         case .groq:
             // Reasoning models (like gpt-oss) think before answering, and thinking counts toward
             // the limit. The package default of 1024 is too small for long answers.
-            LLMClient(provider: .groq(key: apiKey), model: model, maxTokens: 4096)
+            LLMClient(provider: .groq(key: apiKey, trace: tracer), model: model, maxTokens: 4096)
         case .mock:
             LLMClient(provider: DemoMock.provider(for: prompt), model: "mock")
         }

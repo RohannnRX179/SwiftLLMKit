@@ -24,3 +24,4 @@ Secrets.swift
 
 # Xcode custom build location (Build/Products next to the project)
 Examples/**/Build/
+!Examples/ChatDemo/ChatDemo.xcconfig
