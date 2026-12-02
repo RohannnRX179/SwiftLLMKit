@@ -1,0 +1,47 @@
+The parts
+
+Core (the public API)
+
+LLMClient: the single entry point your app uses.
+Message: a role plus content: text, a tool call, or a tool result.
+Tool: a function the model can ask your app to run, described by a JSON schema.
+StreamEvent: what comes out of the stream: .text(delta), .toolCall(call), .done(usage, stopReason).
+LLMError: typed errors such as rateLimited(retryAfter:), overloaded, refusal, invalidRequest and network.
+
+Transport (the plumbing)
+
+SSEParser: turns the raw byte stream into server-sent events. It's fully unit-tested against real recorded streams.
+RetryPolicy: exponential backoff with jitter. It honours the retry-after header, retries 429 and 5xx errors, and never retries 400 or 404.
+
+Providers (the LLM backends)
+
+AnthropicProvider: Claude's Messages API over raw HTTP, since Swift has no official SDK. It handles every streaming event type, collects tool-call arguments and parses them properly, and maps a refusal stop reason to an error.
+OpenAIProvider: a real second provider behind the same protocol, so switching providers is a one-line change.
+ProxyProvider: talks to your own server, so a production app never holds a key. This one matters for Vault later.
+MockProvider: plays back scripted responses for tests and SwiftUI previews.
+
+Security (what sets it apart)
+
+KeychainKeyStore: saves, loads and deletes API keys using device-only Keychain access.
+PIIRedactor: masks PAN, Aadhaar, Indian phone numbers, emails, IFSC codes, and account and card numbers before anything leaves the device. The masks are reversible tokens: [PHONE_1] goes to the model, and the real number is put back in the reply. The model never sees the PII, but the user still sees real values.
+
+Agent loop
+
+The model asks for a tool, your code runs it, the result goes back, and the model continues. That's a real agent loop in about 150 lines.
+Cancelling the Swift Task stops the network request cleanly, with nothing leaked.
+
+Packaging
+
+Tests covering about 80% of the core logic: an HTTP mock built on URLProtocol, plus one test per PII pattern, including false-positive checks.
+CI on GitHub Actions, with doc comments on the public API.
+Examples/ChatDemo: a SwiftUI streaming chat with one tool, recorded as the README's demo GIF.
+A v0.1.0 tag, and the repo pinned on your GitHub profile.
+Build order
+Step    What
+1    Models (Message, Tool, StreamEvent) + SSEParser with fixture tests ← next
+2    AnthropicProvider streaming text, LLMClient, cancellation
+3    Tool calling loop, LLMError, RetryPolicy
+4    OpenAIProvider + MockProvider
+5    KeychainKeyStore, PIIRedactor, ProxyProvider
+6    Test coverage, CI, doc comments
+7    Demo app, GIF, README, v0.1.0
