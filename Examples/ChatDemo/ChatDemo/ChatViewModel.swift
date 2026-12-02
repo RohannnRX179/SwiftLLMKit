@@ -23,6 +23,9 @@ final class ChatViewModel {
     /// Changes on Clear, so the view starts a fresh scroll view instead of keeping the old offset.
     private(set) var conversationID = UUID()
     var input = ""
+    /// Starter prompts for the empty chat. A `let` never changes, so Observation doesn't track it.
+    let suggestions = ChatConstants.suggestions
+    //isStreaming is are active cconversyion flag
     var isStreaming: Bool { task != nil }
 
     /// True while a request runs but no answer text is arriving yet: the model is reasoning,
@@ -40,8 +43,11 @@ final class ChatViewModel {
     init(settings: AppSettings) {
         self.settings = settings
     }
-
+    
+    
+    //First send function that gets triggered to ai
     func send(_ text: String? = nil) {
+        print("Input test ===\(input)")
         let prompt = (text ?? input).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty, task == nil else { return }
         input = ""
@@ -69,6 +75,8 @@ final class ChatViewModel {
         conversationID = UUID()
     }
 
+    
+    //This is the main fucntion that calls the model
     private func stream(client: LLMClient, messages: [Message]) async {
         var fullReply = ""        // Everything the assistant said, for the history.
         var segment = ""          // Text since the last tool call (one bubble).
@@ -76,7 +84,7 @@ final class ChatViewModel {
 
         do {
             let events = client.stream(messages: messages, tools: [DemoTools.weather],
-                                       system: "You are a concise assistant in a demo iOS app.")
+                                       system: ChatConstants.systemPrompt)
             for try await event in events {
                 switch event {
                 case .text(let delta):

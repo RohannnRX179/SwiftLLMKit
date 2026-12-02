@@ -6,14 +6,8 @@ struct ChatView: View {
     @State private var showSettings = false
     @FocusState private var inputFocused: Bool
 
-    private let suggestions = [
-        "What's the weather in Pune?",
-        "Explain server-sent events in one sentence.",
-        "Compare the weather in Mumbai and Delhi.",
-    ]
-
     var body: some View {
-        NavigationStack {
+        NavigationStack {   
             VStack(spacing: 0) {
                 messages
                 Divider()
@@ -79,11 +73,11 @@ struct ChatView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Ask anything")
+            Text(ChatConstants.EmptyState.title)
                 .font(.title2.weight(.semibold))
-            Text("Answers stream in live through SwiftLLMKit. Ask about the weather to watch a tool call.")
+            Text(ChatConstants.EmptyState.subtitle)
                 .foregroundStyle(.secondary)
-            ForEach(suggestions, id: \.self) { suggestion in
+            ForEach(model.suggestions, id: \.self) { suggestion in
                 Button {
                     model.send(suggestion)
                 } label: {
